@@ -1,0 +1,24 @@
+{
+  "atlasBytes": 86954,
+  "maxDecodedBytes": 9252736,
+  "detailBytes": 450938,
+  "valid": true,
+  "errors": [],
+  "counts": {
+    "F": 26,
+    "V": 48,
+    "E": 72
+  },
+  "faceSizeDistribution": {
+    "4": 6,
+    "6": 20
+  },
+  "euler": 2,
+  "maxPlaneResidual": 2.220446049250313e-16,
+  "maxContainmentExcess": 0,
+  "tolerance": 1e-7,
+  "centerlines": 25,
+  "segments": 252,
+  "zoneCount": 74,
+  "coordinateConvention": "Active crystal-to-view; a1=(1,0,0), a2=(-1/2,sqrt(3)/2,0), c=+Z. Carrier normals follow direct directions, not reciprocal hkil."
+}

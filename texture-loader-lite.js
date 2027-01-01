@@ -17,22 +17,30 @@
     });
   }
 
-  async function download(url, signal, onProgress) {
-    const request = new AbortController();
+  async function download(url, signal, onProgress, timeoutMs) {
+    const scan = window.kikuchiPendingScan;
+    if (scan) {
+      delete window.kikuchiPendingScan;
+      if (scan.url !== url) scan.request.abort();
+    }
+    const pending = scan?.url === url ? scan : null;
+    const request = pending?.request || new AbortController();
     const abort = () => request.abort();
     signal.addEventListener('abort', abort, {once:true});
-    const timeout = setTimeout(abort, 20000);
+    const timeout = setTimeout(abort, timeoutMs);
     let stalled, loaded=0, total=0, last=0;
     const report=(phase,force=false)=>{
       clearTimeout(stalled);
       if (onProgress && (force || Date.now()-last>100)) { last=Date.now(); onProgress({phase,loaded,total}); }
-      if (phase==='download') stalled=setTimeout(()=>onProgress && onProgress({phase:'stalled',loaded,total}),5000);
+      if (onProgress && phase==='download') stalled=setTimeout(()=>onProgress && onProgress({phase:'stalled',loaded,total}),5000);
     };
     report('download',true);
     try {
       if (signal.aborted) throw cancelled();
       if (window.location && window.location.protocol === 'file:') return await imageElement(url, request.signal);
-      const response = await fetch(url, {signal:request.signal, credentials:'omit', cache:'force-cache'});
+      const response = pending ? await pending.response :
+        await fetch(url, {signal:request.signal, credentials:'omit', cache:'force-cache'});
+      if (!response) throw new Error('Scan unavailable');
       if (!response.ok) throw new Error('HTTP '+response.status);
       total=Number(response.headers && response.headers.get('Content-Length')) || 0;
       let blob;
@@ -71,7 +79,7 @@
   }
 
   window.KikuchiTextureSlot = class {
-    constructor() { this.version=0; this.resource=null; this.request=null; }
+    constructor(timeoutMs=20000) { this.timeoutMs=timeoutMs; this.version=0; this.resource=null; this.request=null; }
     get image() { return this.resource && this.resource.image; }
     clear() {
       this.version++;
@@ -87,9 +95,9 @@
       for (const url of [primary, fallback]) {
         if (!url) continue;
         try {
-          const resource=await download(url, request.signal, progress=>{
-            if (version===this.version && !request.signal.aborted && onProgress) onProgress({...progress,fallback:url!==primary});
-          });
+          const resource=await download(url, request.signal, onProgress && (progress=>{
+            if (version===this.version && !request.signal.aborted) onProgress({...progress,fallback:url!==primary});
+          }),this.timeoutMs);
           if (version!==this.version || request.signal.aborted) { resource.dispose(); return null; }
           this.resource=resource;this.request=null;return resource.image;
         } catch (failure) {

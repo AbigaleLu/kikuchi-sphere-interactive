@@ -6,51 +6,106 @@
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon-v4-preview.png">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32-v4-preview.png">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="旋转观察 FCC / BCC 菊池球，从低指数简明版理解晶带轴与晶面族，再用 Austin P. Day 原图版探索更多高指数标注。支持单面查看、视图分享与 A4 图纸下载。">
+  <meta name="description" content="旋转观察 FCC、BCC 和 HCP 晶向图册。提供 FCC/BCC 简明图与 Day 原图、HCP 计算图、局部查阅和指定密排关系对照，支持视图分享。">
   <meta name="theme-color" content="#176d78">
-  <meta property="og:title" content="菊池球 · FCC / BCC 交互模型">
-  <meta property="og:description" content="从低指数简明版开始，在同一视角对照 FCC / BCC 与 Austin P. Day 原图。免费在线交互工具。">
+  <meta property="og:title" content="菊池球 · FCC / BCC / HCP 交互模型">
+  <meta property="og:description" content="FCC/BCC 经典图册与 HCP 计算图册，支持常用晶向、局部阅读和指定密排关系对照。">
   <meta property="og:type" content="website">
-  <title>菊池球 · FCC / BCC 轻量交互模型</title>
-  <link rel="stylesheet" href="style.css?v=20260909-stats1">
-  <link rel="stylesheet" href="style-lite.css?v=20260910-progress1">
+  <title>菊池球 · FCC / BCC / HCP 轻量交互模型</title>
+  <script id="early-day-scan">
+    // On direct Day links start this one large file before the other scripts.
+    // The texture slot will consume the same response and own cancellation.
+    (() => {
+      const p = new URLSearchParams(location.search);
+      if (p.get('edition') !== 'day' || p.get('crystal') === 'HCP' || location.protocol === 'file:' ||
+          !window.fetch || !window.AbortController) return;
+      const url = 'assets/lite/new-' + (p.get('crystal') === 'BCC' ? 'bcc' : 'fcc') + '/atlas.webp';
+      const request = new AbortController();
+      const response = fetch(url,{signal:request.signal,credentials:'omit',cache:'force-cache'}).catch(()=>null);
+      window.kikuchiPendingScan = {url,request,response};
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=20270101-r1">
+  <link rel="stylesheet" href="style-lite.css?v=20270101-r1">
   <script src="model-drawings.js" defer></script>
+  <script src="cubic-labels.js?v=20270101-r1" defer></script>
   <script src="model-lite.js" defer></script>
+  <script src="model-hcp.js?v=20270101-r1" defer></script>
+  <script src="hcp-labels.js?v=20270101-r1" defer></script>
+  <script src="hcp-ui.js?v=20270101-r1" defer></script>
+  <script src="science/core.js?v=20270101-r1" defer></script>
+  <script src="science/crystal-structure.js?v=20270101-r1" defer></script>
+  <script src="science/atlas.js?v=20270101-r1" defer></script>
+  <script src="science/spatial.js?v=20270101-r1" defer></script>
+  <script src="crystal-pip.js?v=20270101-r1" defer></script>
+  <script src="crystal-view.js?v=20270101-r1" defer></script>
   <script src="preview.js?v=1" defer></script>
-  <script src="texture-loader-lite.js?v=20260910-progress1" defer></script>
-  <script src="viewer-lite.js?v=20260910-progress2" defer></script>
+  <script src="texture-loader-lite.js?v=20270101-r1" defer></script>
+  <script src="overview-paths.js?v=20270101-r1" defer></script>
+  <script src="vector-overview.js?v=20270101-r1" defer></script>
+  <script src="viewer-lite.js?v=20270101-r1" defer></script>
+  <script src="viewer-shared.js?v=20270101-r1" defer></script>
+  <script src="guide.js?v=20270101-r1" defer></script>
   <script src="usage-stats.js?v=20260911-retry1" defer></script>
 </head>
 <body class="teaching-app lite-app">
   <a class="skip-link" href="#controls">跳到模型控制</a>
   <header class="header">
     <div class="identity"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M16 2 28 9v14l-12 7L4 23V9Z M4 9l12 7 12-7M16 16v14M16 2v8M4 23l7-4M28 23l-7-4"/></svg><h1>菊池球<span>交互模型</span></h1></div>
-    <nav aria-label="页面导航"><a href="#guide">图纸说明</a><a href="#credits">来源与致谢</a></nav>
+    <nav aria-label="页面导航">
+      <a id="notes-link" href="#guide">图纸说明</a><a href="#credits">来源与致谢</a>
+      <button id="guide-open" type="button" aria-haspopup="dialog" aria-controls="guide-dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M8 6.6 13 10 8 13.4Z"/></svg>操作指南</button>
+    </nav>
   </header>
   <main>
     <section class="stage" aria-label="菊池球三维观察区">
       <div class="stage-top"><div><span class="model-tag" id="model-tag">FCC <span>面心立方</span></span></div><span class="edition-tag" id="edition-tag">低指数简明版</span></div>
-      <canvas id="viewer" tabindex="0" aria-label="菊池球模型。拖动或按方向键旋转，滚轮或加减键缩放，点击表面查看图案，Home 键复位。也可在模型控制中选择晶向。" aria-busy="true"></canvas>
+      <canvas id="viewer" tabindex="0" aria-label="菊池球模型。拖动或按方向键旋转，滚轮或加减键缩放。简明版点线看晶面，点晶向标注看局部。Esc 清除选带，Home 键复位。" aria-busy="true"></canvas>
+      <div id="crystal-pip" class="crystal-pip" hidden>
+        <div id="crystal-pip-slot"></div>
+        <button id="crystal-pip-open" class="crystal-pip-open" type="button" aria-label="放大晶体结构视图" aria-haspopup="dialog" aria-controls="crystal-dialog" aria-expanded="false">
+          <span class="pip-heading"><span>晶格 <span id="crystal-pip-model">FCC</span></span><span id="crystal-pip-lock" class="pip-lock" hidden>已锁定</span></span>
+          <span class="pip-footer"><span id="crystal-pip-direction">[001]</span><span class="pip-expand" id="pip-action">放大 ↗</span></span>
+        </button>
+      </div>
       <div id="loading" class="loading" role="status"><span id="loading-message">正在载入低指数简明版…</span><progress id="loading-progress" aria-label="图纸加载进度"></progress><button id="retry-model" type="button" hidden>重新载入</button></div>
       <noscript><p class="loading">请启用 JavaScript 查看交互模型。也可在下方下载 A4 交互图纸。</p></noscript>
-      <div class="stage-bottom"><span>拖动旋转 <i>·</i> 双指 / 滚轮缩放 <i>·</i> 点选单面</span><button id="reset" class="reset" type="button" title="快捷键 Home">↺ <span>复位视图</span></button></div>
+      <div class="stage-bottom">
+        <span id="gesture-hint">拖动旋转 <i>·</i> 双指 / 滚轮缩放 <i>·</i> 点选单面</span>
+        <button id="band-teaching" type="button" title="保留当前视角，切换到可选带的低指数简明版" hidden>切到简明版选带</button>
+        <div id="band-tools" hidden>
+          <select id="band-picker" aria-label="点球上的线或选择菊池带，查看对应几何面"></select>
+          <button type="button" id="band-clear" aria-label="清除选带" hidden>×</button>
+        </div>
+        <button id="reset" class="reset" type="button" title="快捷键 Home">↺ <span>复位视图</span></button>
+      </div>
     </section>
     <aside id="controls" class="panel" aria-label="模型观察控制" tabindex="-1">
       <section class="control-block edition-block">
-        <div class="row"><h2>选择图纸</h2></div>
-        <div class="edition-options" role="group" aria-label="选择图纸版本">
+        <details class="edition-settings"><summary>选择图纸版本</summary>
+        <div id="edition-options" class="edition-options" role="group" aria-label="选择图纸版本">
           <button type="button" data-edition="teaching" aria-pressed="true"><span class="edition-title">低指数简明版 <small>推荐入门</small></span><span class="edition-subtitle">线条精简，先看清主要晶向关系</span></button>
           <button type="button" data-edition="day" aria-pressed="false"><span class="edition-title">Austin P. Day 原图版</span><span class="edition-subtitle">更多高指数标注，适合进阶对照</span></button>
         </div>
-        <details id="guide" class="reading-note"><summary>这两种图纸有什么区别？</summary><div><p><strong>低指数简明版（Strict）</strong>：从各分量绝对值不超过 3 的候选晶面中按 FCC / BCC 反射条件筛选，将共线的高次反射合并为中心线，并仅标注保留线条形成的部分晶带轴交点。它用于减少视觉负担，不是所有低指数晶向的完整目录。</p><p><strong>Austin P. Day 原图版</strong>：保留所提供图纸中更丰富的线条、色彩与高指数标注。当前 BCC 原图分辨率较低，放大后清晰度受源图限制；可访问作者的作品页面查阅原始资料。</p><p>模型由 18 个正方形面与 8 个三角形面组成，展示预先绘制的图案，不实时计算衍射花样、晶格常数或菊池带强度。</p></div></details>
+        <p id="hcp-edition-note" class="detail" hidden>HCP · 计算简明图 · 理想 c/a = √(8/3)</p></details>
+
       </section>
       <section class="control-block crystal-block">
-        <h2>晶体结构</h2>
-        <div class="segmented" role="group" aria-label="选择晶体类型"><button type="button" data-model="FCC" aria-pressed="true">FCC <span>面心立方</span></button><button type="button" data-model="BCC" aria-pressed="false">BCC <span>体心立方</span></button></div>
+        <div class="row"><h2>晶体结构</h2>
+          <button type="button" id="link-views" aria-pressed="false" aria-controls="link-tools" title="保持对应方位和缩放，来回切换三种晶体"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M7.5 6.5 10 4a4.25 4.25 0 0 1 6 6l-2.5 2.5m-1 1L10 16a4.25 4.25 0 1 1-6-6l2.5-2.5M7 13l6-6"/></svg><span id="link-label">锁定对照</span></button>
+        </div>
+        <div class="segmented" role="group" aria-label="选择晶体类型"><button type="button" data-model="FCC" aria-pressed="true">FCC <span id="pair-FCC">面心立方</span></button><button type="button" data-model="BCC" aria-pressed="false">BCC <span id="pair-BCC">体心立方</span></button><button type="button" data-model="HCP" aria-pressed="false">HCP <span id="pair-HCP">六方密排</span></button></div>
+        <div id="link-tools" hidden>
+          <div class="link-presets" role="group" aria-label="对照方位"><button type="button" id="link-normal" aria-pressed="false"></button><button type="button" id="link-dense" aria-pressed="false"></button></div>
+          <p id="link-status" role="status"></p>
+        </div>
       </section>
       <section class="control-block view-block">
         <div class="row"><h2>沿晶向观察</h2><button type="button" id="spin" class="text-button" aria-pressed="false">自动旋转</button></div>
-        <div class="views" role="group" aria-label="观察方向"><button type="button" data-view="001" aria-pressed="false">[001]</button><button type="button" data-view="110" aria-pressed="false">[110]</button><button type="button" data-view="111" aria-pressed="false">[111]</button></div>
+        <div id="cubic-views" class="views" role="group" aria-label="观察方向"><button type="button" data-view="001" aria-pressed="false">[001]</button><button type="button" data-view="110" aria-pressed="false">[110]</button><button type="button" data-view="111" aria-pressed="false">[111]</button></div>
+        <div id="hcp-views" class="views hcp-views" role="group" aria-label="HCP 观察方向" hidden><button type="button" id="hcp-view-0" aria-pressed="false">[0001]</button><button type="button" id="hcp-view-1" aria-pressed="false">[112̅0]</button><button type="button" id="hcp-view-2" aria-pressed="false">[101̅0]</button><button type="button" id="hcp-view-3" aria-pressed="false">[101̅1]</button></div>
+        <button id="compare-crystal" class="text-button compare-crystal" type="button" hidden></button>
+        <p id="compare-note" class="detail" hidden></p>
         <div class="row zoom-row"><label for="zoom">缩放</label><output for="zoom" id="zoom-value">100%</output></div>
         <div class="zoom-control"><button id="zoom-out" aria-label="缩小" type="button">−</button><input id="zoom" type="range" min="55" max="260" step="1" value="100" aria-label="模型缩放比例"><button id="zoom-in" aria-label="放大" type="button">+</button></div>
       </section>
@@ -61,19 +116,94 @@
         <p class="detail" id="face-description">点选模型表面，查看对应的局部图案。</p>
         <p class="detail" id="detail-status" role="status"></p><progress id="detail-progress" aria-label="图纸加载进度" hidden></progress><button id="retry-detail" class="text-button" type="button" hidden>重试高清图</button>
       </section>
-      <details id="legend-block" class="legend-block"><summary>简明版线条图例 <span>晶面族</span></summary><div id="legend" class="legend"></div><p class="detail">不同晶面族以颜色和线型区分。<br>晶向以 [uvw] 标注；数字上方的横杠表示该指数为负。</p></details>
+      <details id="legend-block" class="legend-block"><summary>简明版线条图例 <span>晶面族</span></summary><div id="legend" class="legend"></div><p id="legend-note" class="detail">不同晶面族以颜色和线型区分。<br>晶向以 [uvw] 标注；数字上方的横杠表示该指数为负。</p></details>
       <section id="download-block" class="control-block download-block" aria-label="图纸与下载">
         <h2>图纸下载</h2><div id="source-links"><a class="download-link" href="source/reference.pdf" download="Kikuchi_FCC_BCC_LowIndex_A4.pdf" data-goatcounter-click="download-a4-pdf" data-goatcounter-title="A4 Kikuchi drawing PDF download" data-goatcounter-no-session="1">下载 A4 交互图纸 · PDF</a></div>
       </section>
       <div class="share-block"><button id="share" type="button">复制当前视图链接</button><span id="share-status" role="status"></span><input id="share-fallback" aria-label="当前视图链接，可手动复制" readonly hidden></div>
-      <p class="render-note">轻量视图：旋转时使用小图，停下或点选后补充当前面的高清细节。<a href="index-drawings.html" id="render-mode-link">切换全清晰视图 ↗</a></p>
-      <p class="panel-credit">原始图纸与布局：<a href="#credits">Austin P. Day</a><br>交互改编与数字模型 · AI 辅助：Codex Astra</p>
+      <p class="render-note">停下或点选后自动看高清。<a href="index-drawings.html" id="render-mode-link">切换全清晰视图 ↗</a></p>
+      <p id="panel-credit" class="panel-credit">原始图纸与布局：<a href="#credits">Austin P. Day</a><br>交互改编与数字模型 · AI 辅助：Codex Astra</p>
+    </aside>
+    <aside class="structure-panel" aria-label="联动结构说明">
+      <section class="control-block structure-block" aria-labelledby="structure-title">
+        <div class="row structure-heading"><h2 id="structure-title">晶体结构视图</h2><span class="linked-state">与主图联动</span></div>
+        <div id="structure-card-home"><div id="structure-card" class="structure-card"><div class="structure-card-top"><span id="structure-model" class="structure-badge"></span><span>正交投影</span></div>
+        <p class="detail structure-direction" id="structure-direction">与主图取向联动</p>
+        <div id="layer-tools" hidden>
+          <div class="segmented" role="group" aria-label="FCC 与 HCP 密排层对照">
+            <button type="button" id="layer-0" aria-pressed="true">晶格</button>
+            <button type="button" id="layer-1" aria-pressed="false">第一层</button>
+            <button type="button" id="layer-2" aria-pressed="false">第二层</button>
+            <button type="button" id="layer-3" aria-pressed="false">第三层</button>
+          </div>
+          <p class="detail" id="layer-hint">逐层对照 FCC 与 HCP 的密排位置</p>
+        </div>
+        <div class="structure-actions"><button id="structure-lock" type="button" aria-pressed="false">锁定参考</button><span id="structure-lock-hint">锁定后可旋转观察</span></div>
+        <p class="detail structure-reference" id="structure-reference" hidden></p>
+        <div id="band-reading" hidden>
+          <strong id="band-plane"></strong>
+          <button type="button" class="text-button" id="band-exit">清除选带</button>
+          <p id="band-explain"></p>
+        </div>
+        <canvas id="crystal-view" width="450" height="360" role="img" aria-label="计算生成的晶体结构正交投影"></canvas>
+        <div id="layer-reading" hidden>
+          <div class="layer-key"><span>第一层位置</span><span>当前层原子</span></div>
+          <p id="layer-result" role="status"></p>
+
+        </div>
+        <div id="peek-tools" hidden>
+          <button type="button" id="peek" aria-pressed="false" aria-describedby="peek-note">按住轻倾</button>
+          <span id="peek-note">看黄圈里的原子如何分开</span>
+        </div>
+        <div class="column-picker"><label for="structure-column">查看原子列</label><select id="structure-column" aria-label="选择原子列查看深度"><option value="">点圆点，或选一列</option></select></div>
+        <div id="structure-depth" class="structure-depth" hidden>
+          <div class="row"><strong id="structure-depth-title"></strong><button id="structure-column-clear" class="depth-clear" type="button">清除追踪</button></div>
+          <div class="depth-axis" aria-hidden="true"><span>靠近你</span><span>远离你</span></div>
+          <div id="structure-depth-rows" role="group" aria-label="原子真实深度，点编号可逐个强调"></div>
+          <button id="structure-column-next" type="button">下一个原子</button>
+          <p id="structure-column-status" role="status"></p>
+          <p class="depth-footnote">左右看深浅，上下只分编号。</p>
+        </div>
+        <div class="atom-key" aria-hidden="true"><span>单个原子</span><span>原子重叠</span></div>
+        <details id="structure-info"><summary>晶面、数据与图例</summary>
+        <p class="detail" id="structure-caption"></p>
+        <p class="detail" id="structure-selected"></p>
+        <p class="detail" id="structure-plane"></p>
+        <p class="detail" id="structure-note"></p>
+        <p class="structure-legend" id="structure-legend"></p>
+        </details>
+        </div>
+        </div>
+        <details class="structure-guide"><summary>怎么看晶格？</summary>
+          <p><strong>点线看面</strong>　点简明图上的一条线，再转动球，看看同色晶面怎么转。交点附近可以用列表选线。点 × 回到原来的晶格。</p>
+          <p><strong>锁定晶向</strong>　选一个晶向并锁定，再拖球。蓝箭头会跟着晶体转。只有确实对应的面才会高亮。所选图面和实际视线可以不同。</p>
+          <p><strong>看重叠的原子</strong>　点晶格中的蓝灰圆点，按住「轻倾」看金圈分开，松手回原位。键盘可用空格或回车。编号不随旋转改变，虚圈表示被遮挡。</p>
+          <p><strong>比较堆垛</strong>　沿 FCC [111] 或 HCP [0001] 打开对照，依次点第一、二、三层。蓝圈是第一层的位置。这里按相同的最近邻间距比较。手机上先点开晶格小窗。</p>
+          <p>晶格包含边界上的原子，图中数量不能直接当作晶胞内的原子数。HCP 棱柱包含三个原始六方晶胞。圆点大小只为方便阅读。</p>
+          <p>线表示平行于这个面的方向。显示几何面不代表一定能看到该反射。例如 FCC 的 (110) 和 (220) 共用中心线，(110) 反射消光，图例写 {220}。</p>
+        </details>
+        <details class="structure-guide"><summary>三种晶体怎么对齐？</summary>
+          <p>点「锁定对照」后，转动或缩放，再点另一种晶体。两边会保持对应的方位。解除后，恢复各自的浏览方式。</p>
+          <p><strong>正看</strong>　FCC (111) ∥ BCC (110) ∥ HCP (0001)</p>
+          <p><strong>侧看</strong>　FCC [11̅0] ∥ BCC [11̅1] ∥ HCP [112̅0]</p>
+          <p>这是一组取向关系示例。三种结构的原子并不一一对应。切换时只保留能精确对上的参考晶向和带线，其他参考切回后再显示。原子追踪仅限当前晶体。</p>
+        </details>
+      </section>
+        <details id="guide" class="reading-note"><summary id="guide-summary">这两种图纸有什么区别？</summary><div id="cubic-guide"><p><strong>低指数简明版（Strict）</strong>：从各分量绝对值不超过 3 的候选晶面中按 FCC / BCC 反射条件筛选，将共线的高次反射合并为中心线，并仅标注保留线条形成的部分晶带轴交点。小字向面心略移，请以线条交点定位晶向。</p><p><strong>Austin P. Day 原图版</strong>：保留所提供图纸中更丰富的线条、色彩与高指数标注。当前 BCC 原图分辨率较低，放大后清晰度受源图限制；可访问作者的作品页面查阅原始资料。</p><p>图册用 18 个正方形面与 8 个三角形面展示不同观察方向。线条表示菊池带中心线，不表示带宽或强度。</p></div><div id="hcp-guide" hidden><p>每个面以一个主晶向为观察中心；26 个面划分了观察方向，形状与真实晶胞无关。点击晶向按钮正对该方向，点面查看局部。</p><p>四指数 [uvtw] 表示晶向，(hkil) 表示晶面，{hkil} 表示晶面族。晶面法向用倒易基矢计算。这里固定理想 c/a，展示六个晶面族的 25 条中心线。线条只表示几何位置。</p><p>(0001) 是几何基面；其一级反射消光，图中保留允许的 (0002)。[0001] 晶向始终存在。</p><p>FCC / HCP 对照固定密排层法向与层内方向。共同密排层分别按 <strong>FCC：A → B → C → A</strong> 与 <strong>HCP：A → B → A → B</strong> 堆垛；线图切换用于取向对照。</p><p>HCP 图案由本项目计算。此载体暂未提供经验证的纸质展开图。</p></div></details>
     </aside>
   </main>
+  <dialog id="crystal-dialog" class="crystal-dialog" aria-labelledby="crystal-dialog-title">
+    <div class="crystal-dialog-heading"><h2 id="crystal-dialog-title">晶体结构视图</h2><button id="crystal-dialog-close" type="button" aria-label="收起晶格">收起 <span aria-hidden="true">×</span></button></div>
+    <div id="crystal-dialog-slot"></div>
+  </dialog>
+  <dialog id="guide-dialog" aria-label="操作指南">
+    <button id="guide-close" type="button" aria-label="关闭操作指南">×</button>
+    <div id="guide-player"></div>
+  </dialog>
   <footer id="credits" class="credits-section" aria-labelledby="credits-title">
     <div class="section-intro"><p class="eyebrow">站在分享者的肩膀上</p><h2 id="credits-title">来源、改编与感谢</h2></div>
     <div class="credit-grid">
-      <article><p class="credit-role">原始图纸与展开布局</p><h3>Austin P. Day <small class="credit-source">（<a href="https://www.thingiverse.com/thing:969758" target="_blank" rel="noopener" aria-label="查看 Austin P. Day 的作品与原始资料">访问作者作品 ↗</a>）</small></h3><p>本项目参考其 <em>Polyhedral cubic Kikuchi maps</em>，将 FCC / BCC 图纸转为可交互观察的多面体模型。</p></article>
+      <article><p class="credit-role">原始图纸与展开布局</p><h3>Austin P. Day <small class="credit-source">（<a href="https://www.thingiverse.com/thing:969758" target="_blank" rel="noopener" aria-label="查看 Austin P. Day 的作品与原始资料">访问作者作品 ↗</a>）</small></h3><p>本项目参考其 <em>Polyhedral cubic Kikuchi maps</em>，将 FCC / BCC 图纸转为可交互观察的多面体模型。HCP 图案与载体由本项目计算。</p></article>
       <article><p class="credit-role">构思和启发</p><h3>Zhang &amp; Mou</h3><p>本项目的构思与完善受益于 Zhang 和 Mou。感谢他们在思路、细节与实践层面给予的启发和建议。</p></article>
       <article><p class="credit-role">资料与交流支持</p><h3>Thermo Fisher Scientific NanoPort 团队</h3><p>特别感谢 NanoPort 团队慷慨提供最初的图纸，以及 Dr. Yang 在项目开展过程中给予的协助。</p></article>
       <article><p class="credit-role">交互改编与数字模型 · AI 辅助</p><h3>Codex Astra</h3><p>Codex Astra（OpenAI Codex，AI 辅助工具）协助本项目的低指数中心线重绘、标签与打印排版、多面体建模及网页实现。</p></article>

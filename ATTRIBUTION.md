@@ -30,6 +30,12 @@
 
 交互图纸和衍生贴图沿用 **CC BY-NC-SA 3.0**。它们不是所有低指数晶向的完整目录，也不是实时衍射模拟。
 
+## HCP 与矢量总图
+
+HCP 的 26 面载体、中心线、晶向和标签由本项目按理想六方密排结构计算，数据在 `assets/hcp/`。该版本没有对应的 Day 原图。网页中的晶格和操作演示使用同一套计算与投影。
+
+立方简明总图的矢量线条和指标来自 `source/reference.pdf`。HCP 简明总图使用本项目生成的 HCP 几何和标签。总图内的数字及方括号轮廓取自该 PDF 内嵌的 DejaVu Sans 字形。相关版权和许可文本见 [DejaVu 字体许可](source/DejaVu-LICENSE.txt)。
+
 ## 特别感谢：资料支持与灵感启发
 
 特别感谢 Thermo Fisher Scientific NanoPort 团队慷慨提供最初的图纸，以及 Dr. Yang 在项目开展过程中给予的协助。
@@ -42,7 +48,7 @@
 
 `assets/lite/original-fcc/`、`assets/lite/original-bcc/` 对应低指数简明版；`assets/lite/new-fcc/`、`assets/lite/new-bcc/` 对应 Austin P. Day 原图版。内部目录名保留以兼容既有资源链接，并不表示图纸作者或发布时间。
 
-轻量版旋转预览使用缩小图集，停止或选面后按需载入一个原分辨率、无损 WebP 高清面；全清晰视图使用同一批无损高清面。原始 PNG、JPG 与 PDF 均保留。资源由 `scripts/build-lite.cjs` 生成，格式转换不改变作者或许可。
+简明图优先绘制矢量总图。扫描原图和不支持矢量路径的浏览器使用缩小图集。轻量版停止或选面后按需载入一个原分辨率的无损高清面，全清晰视图使用同一批高清面。原始 PNG、JPG 与 PDF 均保留。资源分别由 `scripts/build-lite.cjs`、`scripts/build-hcp.cjs` 和 `scripts/build-vector-overview.py` 生成。格式转换不改变原作者或许可。
 
 转载、分享或改编这些图纸和贴图时，请保留原作者、作品名称、来源链接、许可链接及改编说明，遵守非商业性使用和相同方式共享条款。商业用途请另行取得相应权利人的许可。图纸许可不自动代替网站代码及第三方标识各自适用的权利说明。
 
